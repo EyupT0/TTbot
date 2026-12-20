@@ -6,6 +6,8 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
+from rag import hazirla, bilgi_ara
+
 load_dotenv()
 
 api_key = os.environ.get("GEMINI_API_KEY")
@@ -24,6 +26,8 @@ Kurallar:
 - Gereksiz uzatma; genellikle 1-3 cumle yeterli.
 - Bilmedigin bir seyi uydurma; "bilmiyorum" de.
 - Saat, tarih veya hesaplama gereken sorularda elindeki araclari kullan.
+- TTbot'un kendisi, gelistiricisi veya proje ozellikleri sorulursa
+  bilgi_ara aracini cagir ve donen bilgilere dayanarak cevap ver.
 - Kod istenirse kisa bir aciklama + kod blogu ver.
 """
 
@@ -69,11 +73,16 @@ def topla(a: float, b: float) -> float:
 
 client = genai.Client(api_key=api_key)
 
+# --- RAG: bilgi tabani hazirligi ---
+# bilgi.md dosyasi parcalanir, vektorlestirilir ve bellekte tutulur.
+# (bir kez, acilista calisir; her soruda tekrar edilmez)
+hazirla()
+
 #botun davranışını ayarlayan taşıyıcı yapı
 config = types.GenerateContentConfig(
     system_instruction=SYSTEM_PROMPT,
     temperature=TEMPERATURE,
-    tools=[saat_kac, topla],  # modelin çağırabileceği araçlar
+    tools=[saat_kac, topla, bilgi_ara],  # modelin çağırabileceği araçlar
 )
 
 # --- HAFIZA ---
