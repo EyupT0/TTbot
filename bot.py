@@ -8,7 +8,7 @@ load_dotenv()
 api_key = os.environ.get("GEMINI_API_KEY")
 if not api_key:
     raise SystemExit("GEMINI_API_KEY bulunamadi. .env dosyasini kontrol et.")
-#os.eniviron da .env den model adını okur
+
 MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 TEMPERATURE = float(os.environ.get("GEMINI_TEMPERATURE", "0.7"))
 
@@ -31,6 +31,13 @@ config = types.GenerateContentConfig(
     temperature=TEMPERATURE,
 )
 
+# --- HAFIZA ---
+# sohbet nesnesi, bu noktadan sonraki tüm mesajları kendi içinde biriktirir.
+sohbet = client.chats.create(
+    model=MODEL,
+    config=config,
+)
+
 print(f"TTbot hazir (model: {MODEL}, temperature: {TEMPERATURE}). Cikmak icin 'q' yaz.\n")
 
 while True:
@@ -41,11 +48,7 @@ while True:
         continue
 
     try:
-        cevap = client.models.generate_content(
-            model=MODEL,
-            contents=mesaj,
-            config=config,
-        )
+        cevap = sohbet.send_message(mesaj)
         print(f"TTbot: {cevap.text}\n")
     except Exception as hata:
         print(f"Hata: {hata}\n")
