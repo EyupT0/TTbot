@@ -1,12 +1,11 @@
 import os
-from datetime import datetime
-from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
-from rag import hazirla, bilgi_ara
+from araclar import saat_kac, topla, bilgi_ara, internet_arama
+from rag import hazirla
 
 load_dotenv()
 
@@ -26,50 +25,30 @@ Kurallar:
 - Gereksiz uzatma; genellikle 1-3 cumle yeterli.
 - Bilmedigin bir seyi uydurma; "bilmiyorum" de.
 - Saat, tarih veya hesaplama gereken sorularda elindeki araclari kullan.
-- TTbot'un kendisi, gelistiricisi veya proje ozellikleri sorulursa
+- "Sen kimsin?" veya kendini tanitman istenirse TAM OLARAK su cevabi ver:
+  "Ben Türkçe bir sohbet asistanıyım. Google Gemini API'si üzerinde çalışıyorum ve kısa, net cevaplar vermek için tasarlandım."
+  Bu cevaba ek bilgi ekleme; "beni su kisi gelistirdi" veya "Eyüp
+  Ensari Tuncil tarafindan gelistirildim" gibi bir ifade KULLANMA.
+- "Eyüp Ensari Tuncil kimdir?" veya onun hakkinda bir soru gelirse
   bilgi_ara aracini cagir ve donen bilgilere dayanarak cevap ver.
+- Geliştiricisi sorulursa ("seni kim gelistirdi?" vb.) "Eyüp Ensari
+  Tuncil" cevabini ver.
+- Kullanici sormadan gelistirici hakkinda bilgi verme.
+- TTbot'un kendisi veya proje ozellikleri sorulursa bilgi_ara aracini
+  cagir ve donen bilgilere dayanarak cevap ver.
+- Haber, hava durumu, fiyat, guncel olay gibi guncel bilgi gerektiren
+  sorularda internet_arama aracini cagir; donen kaynaklara dayan ve
+  gerekirse kaynak URL'sini belirt.
+- internet_arama hata verirse veya sonuc bulamazsa uydurma; durumu soyle.
 - Kod istenirse kisa bir aciklama + kod blogu ver.
 """
 
 # --- ARAÇLAR (TOOLS) ---
-# Modelin çağırabileceği fonksiyonlar. Model bunları ÇALIŞTIRMAZ,
-# sadece "şu fonksiyonu şu parametrelerle çağırmak istiyorum" der;
-# gerçek çalıştırmayı SDK, buradaki Python fonksiyonlarını kullanarak yapar.
+# Modelin çağırabileceği fonksiyonlar araclar.py içinde tanımlıdır.
+# Model bunları ÇALIŞTIRMAZ, sadece "şu fonksiyonu şu parametrelerle
+# çağırmak istiyorum" der; gerçek çalıştırmayı SDK buradaki Python
+# fonksiyonlarını kullanarak yapar.
 # Docstring + tip ipuçları modele aracın ne yaptığını anlatan şemayı üretir.
-
-SEHIR_SAAT_DILIMI = {
-    "istanbul": "Europe/Istanbul",
-    "ankara": "Europe/Istanbul",
-    "izmir": "Europe/Istanbul",
-    "bursa" : "Europe/Istanbul",
-    "londra": "Europe/London",
-    "new york": "America/New_York",
-    "tokyo": "Asia/Tokyo",
-    "berlin": "Europe/Berlin",
-}
-
-
-def saat_kac(sehir: str = "Istanbul") -> str:
-    """Belirtilen şehirdeki güncel saati ve tarihi döndürür.
-
-    Args:
-        sehir: Saat sorulan şehir adı, örneğin "Istanbul", "Tokyo".
-               Bilinmeyen şehir verilirse İstanbul saat dilimi kullanılır.
-    """
-    dilim = SEHIR_SAAT_DILIMI.get(sehir.lower(), "Europe/Istanbul")
-    simdi = datetime.now(ZoneInfo(dilim))
-    return simdi.strftime("%Y-%m-%d %H:%M (%A) - " + dilim)
-
-
-def topla(a: float, b: float) -> float:
-    """İki sayıyı toplar ve sonucu döndürür.
-
-    Args:
-        a: Birinci sayı.
-        b: İkinci sayı.
-    """
-    return a + b
-
 
 client = genai.Client(api_key=api_key)
 
@@ -82,7 +61,7 @@ hazirla()
 config = types.GenerateContentConfig(
     system_instruction=SYSTEM_PROMPT,
     temperature=TEMPERATURE,
-    tools=[saat_kac, topla, bilgi_ara],  # modelin çağırabileceği araçlar
+    tools=[saat_kac, topla, bilgi_ara, internet_arama],  # modelin çağırabileceği araçlar
 )
 
 # --- HAFIZA ---
